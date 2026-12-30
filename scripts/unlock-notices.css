@@ -1,0 +1,25 @@
+/* Paper cut from the same field notebook as the game's encyclopedias. */
+#unlock-notice[hidden]{display:none!important}
+#unlock-notice{position:absolute;inset:0;z-index:3200;display:grid;place-items:center;padding:28px;background:#10171280;backdrop-filter:blur(2px);color:#30392e;isolation:isolate}
+#unlock-notice .unlock-paper{position:relative;box-sizing:border-box;width:min(630px,92%);max-height:95%;overflow:auto;padding:30px 44px 20px;background:#e2dcc1;background-image:linear-gradient(111deg,#ffffff0d,#827a4212),repeating-linear-gradient(8deg,transparent 0 31px,#5d694805 32px 33px);box-shadow:0 9px 2px #070d0640;clip-path:polygon(1% 1%,16% 1.5%,17% .2%,43% 1%,45% 0,71% 1%,73% .1%,98% 1%,99% 17%,98% 20%,99% 44%,98% 47%,99% 72%,98% 75%,99% 98%,75% 99%,73% 98%,45% 99%,42% 98%,18% 99%,16% 98%,1% 99%,.5% 80%,1.5% 77%,.5% 51%,1.5% 48%,.5% 22%,1.5% 19%);transform:rotate(-.55deg);border:3px solid #68725c;text-align:center;font-family:'Comic Sans MS','Chalkboard',cursive}
+#unlock-notice .unlock-pin{position:absolute;left:50%;top:9px;width:7px;height:7px;background:#6a795b;border:2px solid #43513d;border-radius:50%;box-shadow:1px 2px 0 #313d272a}
+#unlock-notice .unlock-kind{margin:2px 0 8px;font:600 12px/1.4 monospace;letter-spacing:1.3px;text-transform:uppercase;color:#68715d}
+#unlock-notice h2{font:700 clamp(26px,3vw,38px)/1.1 Georgia,serif;margin:0 auto 5px;max-width:100%;color:#30392e;letter-spacing:-.8px;text-wrap:balance}
+#unlock-notice .unlock-illustration{height:210px;margin:1px auto 0;display:flex;justify-content:center;align-items:center;max-width:100%}
+#unlock-notice .unlock-illustration>canvas{width:100%;height:100%;object-fit:contain;filter:none}
+#unlock-notice .unlock-illustration>svg{height:176px;width:auto;max-width:100%}
+#unlock-notice[data-category=tool] .unlock-illustration>svg{max-width:230px}
+#unlock-notice .unlock-illustration>.item-origin-frame{width:130px;height:130px;background:transparent;color:#52674c}
+#unlock-notice #unlock-description{font:500 18px/1.45 system-ui,sans-serif;margin:0 auto 20px;max-width:480px;text-wrap:pretty;color:#46513c}
+#unlock-notice footer{display:flex!important;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #68725c40;padding-top:13px;background:none;margin:0;box-shadow:none}
+#unlock-notice .unlock-count{font:10px/1.4 monospace;letter-spacing:.8px;color:#7b8069}
+#unlock-notice button{font:600 15px/1.1 system-ui,sans-serif;padding:11px 17px;border:2px solid #596a4c;border-radius:3px;background:#cbd1a8;color:#34402f;box-shadow:1px 2px 0 #6e78594a;cursor:pointer;text-transform:none;letter-spacing:0}
+#unlock-notice button small{display:block;margin-top:5px;font:10px monospace;color:#626d50}
+#unlock-notice button:hover,#unlock-notice button:focus-visible{outline:3px solid #8c9c65;outline-offset:3px;background:#dde2bc}
+#manual-update-notice{border-radius:2px!important;border-color:#7d8968!important;background:#e2dcc1!important;color:#34412e!important;box-shadow:2px 4px 0 #101b1830!important}
+#manual-update-notice>span{width:57px!important;min-width:57px;display:flex;align-items:center}
+#manual-update-notice>span svg{width:57px;height:48px}
+#manual-update-notice small{color:#5e6d4e!important}
+@media(max-height:650px){#unlock-notice{padding:10px}#unlock-notice .unlock-paper{padding:24px 30px 14px;max-height:99%}#unlock-notice .unlock-illustration{height:155px}#unlock-notice .unlock-illustration>svg{height:139px}#unlock-notice #unlock-description{font-size:16px;margin-bottom:12px}#unlock-notice h2{font-size:30px}}
+@media(max-width:650px){#unlock-notice{padding:8px}#unlock-notice .unlock-paper{width:98%;padding:26px 21px 15px}#unlock-notice h2{font-size:28px}#unlock-notice #unlock-description{font-size:16px}#unlock-notice .unlock-kind{font-size:10px}#unlock-notice footer{gap:5px}#unlock-notice .unlock-count{font-size:9px}}
+@media(prefers-reduced-motion:reduce){#unlock-notice .unlock-paper{transform:none}}
