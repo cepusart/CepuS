@@ -1,4 +1,4 @@
-/* Illustrated discoveries. Art comes from the live game renderers, never a second character design. */
+/* Illustrated discoveries, drawn as imperfect field-notebook sketches. */
 (() => {
   'use strict';
   // Register before the game's shortcuts: Esc closes this paper before opening pause.
@@ -50,51 +50,17 @@
     root.id = 'unlock-notice'; root.hidden = true;
     root.setAttribute('role','dialog'); root.setAttribute('aria-modal','true');
     root.setAttribute('aria-labelledby','unlock-title'); root.setAttribute('aria-describedby','unlock-description');
-    root.innerHTML = '<article class="unlock-paper"><span class="unlock-pin" aria-hidden="true"></span><p class="unlock-kind"></p><h2 id="unlock-title"></h2><div class="unlock-illustration" aria-hidden="true"></div><p id="unlock-description"></p><footer><span class="unlock-count"></span><button type="button">Continuar <small>Enter / E</small></button></footer></article>';
+    root.innerHTML = '<article class="unlock-paper"><div class="unlock-marginalia" aria-hidden="true"></div><span class="unlock-pin" aria-hidden="true"></span><p class="unlock-kind"></p><h2 id="unlock-title"></h2><div class="unlock-illustration" aria-hidden="true"></div><p id="unlock-description"></p><footer><span class="unlock-count"></span><button type="button">Continuar <small>Enter / E</small></button></footer></article>';
     host.append(root);
     function clearInputs() { keys.clear(); resetTouchInput(); mouse.down = false; }
     function paintArt(definition) {
       const place = root.querySelector('.unlock-illustration'); place.replaceChildren();
-      if (definition.art === 'capsule') { place.innerHTML = HEALTH_CAPSULE_ART.render({owned:true,capacity:6,stored:4}, state.player.characterId || 'moho'); return; }
-      if (definition.art === 'link') { place.innerHTML = CHARACTER_TREES.transferJarArt('moho','Frasco de enlace'); return; }
-      if (definition.art === 'manual') { place.innerHTML = bookArt(); return; }
-      if (definition.art === 'item') { const item = allItemTemplates().find(i => i.id === definition.item); if (item) place.innerHTML = itemIllustration(item); return; }
-      const canvas = document.createElement('canvas'); canvas.width = 500; canvas.height = 230; place.append(canvas);
-      const source = document.createElement('canvas'); source.width = 2000; source.height = 920;
-      const c = source.getContext('2d'), previous = ctx; c.scale(4,4);
-      try {
-        ctx = c;
-        withScenePaint('raw', () => {
-          if (typeof definition.art === 'function') { definition.art(c); return; }
-          if (definition.hero) {
-            c.translate(145,5); c.scale(1.15,1.15);
-            CHARACTER_OUTFITS.previewActor(definition.hero, 'default');
-          } else if (definition.art === 'sewer') {
-            c.translate(250,150); c.scale(1.1,1.1); SEWER_ACCESS_ART.draw(0,0);
-          } else if (definition.art === 'coliseum' || definition.art === 'exterior' || definition.art === 'training') {
-            BUNKER_DOOR_ART.draw(182,21,136,180,{label:definition.art==='coliseum'?'COLISEO':definition.art==='training'?'PRUEBAS':'EXTERIOR',open:true,theme:definition.art === 'coliseum'?'arena':definition.art === 'training'?'training':'world'});
-          } else if (definition.art === 'box') {
-            const table = BUNKER_TABLES.find(t => t.id === 'table2');
-            c.translate(250 - table.x,145 - table.y); bunkerTable(table,1);
-          } else if (definition.art === 'tree') {
-            c.translate(250,197); c.scale(1.1,1.1); CULTIVATION_ART.paint(c,0,0);
-          } else if (definition.art === 'nicasio') {
-            NICASIO_ART.actor(c,250,169,0,{scale:1.2});
-          } else if (definition.art === 'driver') {
-            // Canonical Kael is painted by the transport's renderer.
-            SOUTH_TRANSPORT_ART.driver(250,187,0,{scale:1.2});
-          } else { place.innerHTML = bookArt(); }
-        });
-      } finally { ctx = previous; }
-      // Fit the canonical drawing rather than stretching it or guessing each rig's size.
-      const pixels = c.getImageData(0,0,source.width,source.height).data;
-      let left=source.width,top=source.height,right=0,bottom=0;
-      for(let y=0;y<source.height;y++) for(let x=0;x<source.width;x++) if(pixels[(y*source.width+x)*4+3]>10){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
-      if(right>=left && bottom>=top){
-        const w=right-left+1,h=bottom-top+1,scale=Math.min(440/w,198/h),out=canvas.getContext('2d');
-        canvas.width=1000;canvas.height=460;
-        out.drawImage(source,left,top,w,h,(500-w*scale)*1,(230-h*scale)*1,w*scale*2,h*scale*2);
-      }
+      const sketch = UNLOCK_SKETCHES.render(definition);
+      if (sketch || typeof definition.art !== 'function') { place.innerHTML = sketch || bookArt(); return; }
+      // Future rewards may supply their own notebook illustration.
+      const canvas = document.createElement('canvas'); canvas.width = 1000; canvas.height = 460;
+      place.append(canvas); const previous = ctx, c = canvas.getContext('2d'); c.scale(2,2);
+      try { ctx = c; withScenePaint('raw', () => definition.art(c)); } finally { ctx = previous; }
     }
     function show(id, preview = false) {
       if (current || !definitions.has(id) || !preview && !safe()) return false;
@@ -104,6 +70,7 @@
       root.dataset.category = d.category || 'tool';
       root.querySelector('.unlock-kind').textContent = d.kind || 'Algo nuevo en el búnker';
       root.querySelector('h2').textContent = d.title;
+      root.querySelector('.unlock-marginalia').innerHTML = UNLOCK_SKETCHES.decorations(d);
       root.querySelector('#unlock-description').textContent = d.text;
       root.querySelector('.unlock-count').textContent = preview ? 'Vista de ejemplo' : 'DESCUBRIMIENTO';
       try { paintArt(d); } catch(error) { console.error('No se pudo dibujar el desbloqueo', id, error); root.querySelector('.unlock-illustration').innerHTML = bookArt(); }
@@ -129,9 +96,8 @@
       if (['e','enter','escape',' '].includes(key)) dismiss();
       if (key === 'tab') root.querySelector('button').focus({preventScroll:true});
     };
-    function bookArt() {
-      return '<svg viewBox="0 0 240 170" xmlns="http://www.w3.org/2000/svg"><g stroke="#30392e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M28 33L113 22L205 36L215 143L122 150L31 145Z" fill="#79866a"/><path d="M35 28Q71 14 119 30Q164 14 203 28L207 133Q164 121 120 141Q77 126 35 134Z" fill="#e5dfc3"/><path d="M119 30L120 141" fill="none"/><path d="M48 48Q76 42 102 48M49 63Q75 57 102 63M50 78Q75 72 103 79M51 95L82 95M138 48L187 43M140 61L187 57M141 75L178 72" fill="none" stroke="#7a8068" stroke-width="3"/><path d="M151 94L177 91L179 116L153 118Z" fill="#a0ab7d"/><path d="M166 94L164 113M158 103L173 102" fill="none" stroke-width="2"/></g></svg>';
-    }
+    function bookArt() { return UNLOCK_SKETCHES.render({art:'manual'}); }
+
     const ready = () => DISCOVERY_PROGRESS.ready;
     register('tool.manual',{kind:'Un regalo del laboratorio',title:'Tu librito de campo',text:'Lo que vayas aprendiendo quedará anotado aquí. Consúltalo desde la pausa o la mochila.',art:'manual',when:ready});
     register('tool.tree',{kind:'Algo nuevo en el búnker',title:'Una flor a tu cuidado',text:'Ya puedes darle experiencia a la flor y elegir tus mejoras.',art:'tree',when:ready});
@@ -139,7 +105,7 @@
     register('tool.training',{kind:'Una puerta se ha abierto',title:'La sala de pruebas',text:'Puedes practicar al norte del laboratorio.',art:'training',category:'access',when:()=>DISCOVERY_PROGRESS.training});
     register('tool.link',{kind:'Una ayuda del laboratorio',title:'El frasco de enlace',text:'Puedes preparar el frasco de enlace junto a la flor para compartir experiencia.',art:'link',when:()=>DISCOVERY_PROGRESS.linkReady});
     register('tool.capsule',{kind:'Un regalo para el camino',title:'Corazones de reserva',text:'Guarda corazones en tu cápsula. Pulsa Q para recuperar hasta un punto de vida.',art:'capsule',when:()=>PABELLON_SHOP.capsuleInfo().owned});
-    register('tool.wear',{kind:'Una mejora del laboratorio',title:'Visor de desgaste',text:'Ya puedes consultar el desgaste del equipo desde la mochila.',art:'box',when:()=>DISCOVERY_PROGRESS.data.explained.includes('wear-details')});
+    register('tool.wear',{kind:'Una mejora del laboratorio',title:'Visor de desgaste',text:'Ya puedes consultar el desgaste del equipo desde la mochila.',art:'wear',when:()=>DISCOVERY_PROGRESS.data.explained.includes('wear-details')});
     register('tool.value',{kind:'Un consejo del Remendador',title:'Equipo con historia',text:'La mochila ya muestra cuántas salas has usado un objeto y su valor de venta.',art:'item',item:'remenderCoupon',when:()=>DISCOVERY_PROGRESS.data.explained.includes('value-details')});
     register('access.exterior',{kind:'Un nuevo camino',title:'El exterior te espera',text:'La esclusa ya está abierta. Puedes salir a explorar más allá del búnker.',art:'exterior',category:'access',when:()=>EXTERIOR_KEY.owned && EXTERIOR_BRIEFING.ready});
     register('access.sewer',{kind:'Un nuevo camino',title:'El alcantarillado',text:'Hay un nuevo camino bajo las instalaciones. Entra por el conducto del pabellón B.',art:'sewer',category:'access',when:()=>SEWER_LEVEL.unlocked});

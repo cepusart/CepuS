@@ -24,7 +24,7 @@ if new_runtime != runtime:
     index = index.replace(str(runtime.relative_to(root)),str(new_runtime.relative_to(root)))
 
 parts = [content]
-for file in ['scripts/unlock-notices.js','scripts/unlock-notices.css']:
+for file in ['scripts/unlock-sketches.js','scripts/unlock-notices.js','scripts/unlock-notices.css']:
     source = (root / file).read_bytes()
     parts.append(source)
     tag = hashlib.sha256(source).hexdigest()[:12]
