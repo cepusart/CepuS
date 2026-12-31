@@ -12,7 +12,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     if (isMobileGame()) return; // Preserve the frozen mobile release.
-    const key = 'moho.unlock-notices.v1', definitions = new Map();
+    const key = 'moho.unlock-notices.v1', definitions = new Map(), minimumVisibleMs = 3000;
     const host = document.querySelector('.viewport');
     const validId = id => typeof id === 'string' && /^[a-zA-Z0-9_:.-]{1,100}$/.test(id);
     const isolated = () => PROGRESS_STORE.sandboxed || DAY_CYCLE.previewing || state.dayPreview || TRAINING_COLISEUM.simulating || COLISEUM_EVENTS.active;
@@ -49,8 +49,8 @@
     const root = document.createElement('section');
     root.id = 'unlock-notice'; root.hidden = true;
     root.setAttribute('role','dialog'); root.setAttribute('aria-modal','true');
-    root.setAttribute('aria-labelledby','unlock-title'); root.setAttribute('aria-describedby','unlock-description');
-    root.innerHTML = '<article class="unlock-paper"><div class="unlock-marginalia" aria-hidden="true"></div><span class="unlock-pin" aria-hidden="true"></span><p class="unlock-kind"></p><h2 id="unlock-title"></h2><div class="unlock-illustration" aria-hidden="true"></div><p id="unlock-description"></p><footer><span class="unlock-count"></span><button type="button">Continuar <small>Enter / E</small></button></footer></article>';
+    root.setAttribute('aria-labelledby','unlock-title'); root.setAttribute('aria-describedby','unlock-description'); root.tabIndex = -1;
+    root.innerHTML = '<article class="unlock-paper"><div class="unlock-marginalia" aria-hidden="true"></div><span class="unlock-pin" aria-hidden="true"></span><p class="unlock-kind"></p><h2 id="unlock-title"></h2><div class="unlock-illustration" aria-hidden="true"></div><p id="unlock-description"></p><footer><span class="unlock-count"></span><button type="button" disabled aria-label="Continuar"><svg class="unlock-next-arrow" viewBox="0 0 46 30" aria-hidden="true"><path d="M4 15Q19 13 39 15M28 4L41 15L28 26M5 18L33 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Continuar <small>Enter / E</small></span></button></footer></article>';
     host.append(root);
     function clearInputs() { keys.clear(); resetTouchInput(); mouse.down = false; }
     function paintArt(definition) {
@@ -65,7 +65,8 @@
     function show(id, preview = false) {
       if (current || !definitions.has(id) || !preview && !safe()) return false;
       const d = definitions.get(id), previous = {paused:state.paused,dialog:state.dialog,focus:document.activeElement};
-      current = {id,preview,previous,opened:performance.now()};
+      current = {id,preview,previous,visibleMs:0,lastSample:0,wasVisible:false,ready:false};
+      root.dataset.skipReady = 'false'; root.querySelector('button').disabled = true;
       state.paused = true; state.dialog = true; clearInputs();
       root.dataset.category = d.category || 'tool';
       root.querySelector('.unlock-kind').textContent = d.kind || 'Algo nuevo en el búnker';
@@ -75,13 +76,37 @@
       root.querySelector('.unlock-count').textContent = preview ? 'Vista de ejemplo' : 'DESCUBRIMIENTO';
       try { paintArt(d); } catch(error) { console.error('No se pudo dibujar el desbloqueo', id, error); root.querySelector('.unlock-illustration').innerHTML = bookArt(); }
       root.hidden = false;
-      root.querySelector('.unlock-paper').getAnimations().forEach(a => a.cancel());
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) root.querySelector('.unlock-paper').animate([{opacity:0,transform:'translateY(25px) rotate(-2deg) scale(.94)'},{opacity:1,transform:'translateY(0) rotate(-.55deg) scale(1)'}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'});
-      root.querySelector('button').focus({preventScroll:true});
+      current.lastSample = performance.now(); current.wasVisible = !document.hidden;
+      const paper = root.querySelector('.unlock-paper'), illustration = root.querySelector('.unlock-illustration');
+      for (const el of [root,paper,illustration]) el.getAnimations().forEach(a => a.cancel());
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        root.animate([{backgroundColor:'#10171200'},{backgroundColor:'#10171280'}],{duration:180});
+        paper.animate([
+          {opacity:0,transform:'translateY(-28px) rotate(-4deg) scale(.68,.08)',offset:0},
+          {opacity:1,transform:'translateY(-9px) rotate(1.5deg) scale(.96,.18)',offset:.20},
+          {opacity:1,transform:'translateY(4px) rotate(.7deg) scale(1.025,1.045)',offset:.53},
+          {opacity:1,transform:'translateY(-2px) rotate(-1deg) scale(.995,.985)',offset:.78},
+          {opacity:1,transform:'translateY(0) rotate(-.55deg) scale(1)',offset:1}
+        ],{duration:620,easing:'cubic-bezier(.2,.75,.25,1)'});
+        illustration.animate([{opacity:0,transform:'scale(.96)'},{opacity:1,transform:'scale(1)'}],{duration:250,delay:160,fill:'backwards'});
+      }
+      root.focus({preventScroll:true});
       return true;
     }
+    function sampleVisibility(now = performance.now()) {
+      if (!current) return;
+      now = Math.max(now,current.lastSample);
+      if (current.wasVisible && !document.hidden && !root.hidden) current.visibleMs += Math.max(0,now-current.lastSample);
+      current.lastSample = now; current.wasVisible = !document.hidden;
+      if (!current.ready && current.visibleMs >= minimumVisibleMs) {
+        current.ready = true; root.dataset.skipReady = 'true'; root.querySelector('button').disabled = false;
+        if (document.activeElement === root) root.querySelector('button').focus({preventScroll:true});
+      }
+    }
+    document.addEventListener('visibilitychange', () => sampleVisibility());
     function dismiss(force = false) {
-      if (!current || !force && performance.now() - current.opened < 450) return false;
+      sampleVisibility();
+      if (!current || !current.ready && !(force && current.preview)) return false;
       const old = current; current = null; root.hidden = true;
       if (!old.preview) {data.pending = data.pending.filter(id => id !== old.id);if (!data.shown.includes(old.id)) data.shown.push(old.id);save();}
       clearInputs(); state.paused = old.previous.paused; state.dialog = old.previous.dialog;
@@ -94,7 +119,7 @@
       if (event.type !== 'keydown' || event.repeat) return;
       const key = event.key.toLowerCase();
       if (['e','enter','escape',' '].includes(key)) dismiss();
-      if (key === 'tab') root.querySelector('button').focus({preventScroll:true});
+      if (key === 'tab') (current.ready ? root.querySelector('button') : root).focus({preventScroll:true});
     };
     function bookArt() { return UNLOCK_SKETCHES.render({art:'manual'}); }
 
@@ -127,10 +152,11 @@
     }
     if (manual) new MutationObserver(decorateManual).observe(manual,{childList:true});
     function update(now) {
+      sampleVisibility(now);
       if (now >= scan) { scan = now + 350; collect(); if (!current && safe()) { const id = data.pending.find(id => definitions.has(id)); if (id) show(id); } }
       requestAnimationFrame(update);
     }
     requestAnimationFrame(update);
-    window.UNLOCK_NOTICES = Object.freeze({register,grant,collect,dismiss,bookArt,get active(){return !!current},get current(){return current?.id || null},get progress(){return structuredClone(data)},get catalog(){return [...definitions].map(([id,d])=>({id,title:d.title,text:d.text,kind:d.kind}))},preview(id){return show(id,true)}});
+    window.UNLOCK_NOTICES = Object.freeze({register,grant,collect,dismiss,bookArt,get active(){return !!current},get current(){return current?.id || null},get canDismiss(){sampleVisibility();return !!current?.ready},minimumVisibleMs,get progress(){return structuredClone(data)},get catalog(){return [...definitions].map(([id,d])=>({id,title:d.title,text:d.text,kind:d.kind}))},preview(id){return show(id,true)}});
   }, {once:true});
 })();

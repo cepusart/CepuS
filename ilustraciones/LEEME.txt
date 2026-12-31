@@ -1,0 +1,10 @@
+M.O.H.O. — Ilustraciones de desbloqueo
+
+Abre ilustraciones/index.html para ver la galería.
+
+Incluye las 16 ilustraciones originales en SVG y PNG con fondo transparente,
+una lámina con todas juntas y una muestra de la aparición del cartel.
+
+Los carteles se despliegan al aparecer. Solo permiten continuar tras
+3 segundos visibles; entonces aparece la flechita. El tiempo con la pestaña
+oculta no cuenta. La muestra de vídeo no tiene audio.
